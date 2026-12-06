@@ -134,7 +134,3 @@ The tests mock the network and the model, so they run offline.
 ## Disclaimer
 
 Scores describe the tone of news headlines. They are not investment advice.
-
-## License
-
-This project is licensed under the MIT License.
