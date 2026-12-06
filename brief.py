@@ -2,8 +2,7 @@ from email.utils import parsedate_to_datetime
 from html import escape
 from urllib.parse import urlsplit
 
-
-SENTIMENTS = ("Positive", "Neutral", "Negative")
+from reporting import SENTIMENTS
 
 
 def render_sentiment_summary(ticker, headline_count, averages):
@@ -43,7 +42,7 @@ def render_headlines(records):
             try:
                 published = parsedate_to_datetime(date)
                 date = f'<time datetime="{published.isoformat()}">{published:%d %b %Y}</time>'
-            except ValueError:
+            except (ValueError, OverflowError):
                 date = escape(date)
 
         sentiment = item["Sentiment"]

@@ -32,3 +32,6 @@ class BriefTests(unittest.TestCase):
         for link in ("javascript:alert(1)", "//example.test/", "https://[invalid", ""):
             with self.subTest(link=link):
                 self.assertNotIn("href=", render_headlines([{**item, "Link": link}]))
+
+        invalid_date = "Fri, 5 Jun 2026 12:00:00 +999999999999999999999"
+        self.assertIn(invalid_date, render_headlines([{**item, "Published": invalid_date}]))
