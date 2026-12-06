@@ -16,15 +16,11 @@ st.caption("Read how FinBERT scores up to 10 recent Yahoo Finance headlines for 
 with st.form("ticker_lookup", border=False):
     input_column, button_column = st.columns([3, 2])
     with input_column:
-        ticker = st.text_input("Ticker symbol", value="DB", placeholder="e.g. AAPL").strip().upper()
+        ticker = st.selectbox("Ticker symbol", ("DB", "AAPL", "MSFT", "TSLA"))
     with button_column:
         submitted = st.form_submit_button("Analyze headlines", type="primary", use_container_width=True)
 
 if not submitted:
-    st.stop()
-
-if not ticker:
-    st.warning("Enter a ticker symbol to analyze its headlines.")
     st.stop()
 
 with st.spinner(f"Analyzing headlines for {ticker}…"):

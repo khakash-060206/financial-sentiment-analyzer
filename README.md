@@ -120,7 +120,7 @@ Follow these steps to run the financial sentiment analyzer locally:
 
 ## 📈 Usage Guide
 
-1. Enter a ticker symbol at the top of the page, such as `DB`, `AAPL`, or `TSLA`.
+1. Select `DB`, `AAPL`, `MSFT`, or `TSLA` from the ticker dropdown.
 2. Click **Analyze headlines**.
 3. Read the average positive, neutral, and negative scores in the sentiment brief. Each headline shows its own scores and publication date when available. Linked headlines open the original article. Open **Compare scores in a table** to sort the results by column.
 

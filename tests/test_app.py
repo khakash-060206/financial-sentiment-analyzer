@@ -13,7 +13,7 @@ class DashboardTests(unittest.TestCase):
         for negative_score, expects_warning in ((39.99, False), (40.0, False), (40.01, True)):
             with self.subTest(negative_score=negative_score):
                 streamlit = MagicMock()
-                streamlit.text_input.return_value = "DB"
+                streamlit.selectbox.return_value = "AAPL"
                 streamlit.form_submit_button.return_value = True
                 streamlit.columns.return_value = [MagicMock(), MagicMock()]
 
@@ -36,9 +36,10 @@ class DashboardTests(unittest.TestCase):
                     "Negative %": negative_score,
                 }]
 
+                fetch_news = Mock(return_value=[{"Headline": "Example"}])
                 with patch.dict(sys.modules, {"streamlit": streamlit}), patch.multiple(
                     analyzer,
-                    fetch_financial_news=Mock(return_value=[{"Headline": "Example"}]),
+                    fetch_financial_news=fetch_news,
                     analyze_sentiment=Mock(return_value=scores),
                 ):
                     runpy.run_path(str(app), run_name="__main__")
@@ -49,7 +50,10 @@ class DashboardTests(unittest.TestCase):
                 else:
                     streamlit.warning.assert_not_called()
                 streamlit.error.assert_not_called()
+                streamlit.selectbox.assert_called_once_with("Ticker symbol", ("DB", "AAPL", "MSFT", "TSLA"))
+                fetch_news.assert_called_once_with("AAPL")
                 summary, headlines = [call.args[0] for call in streamlit.markdown.call_args_list[1:]]
+                self.assertIn("AAPL sentiment brief", summary)
                 self.assertIn(f"Negative</dt><dd>{negative_score:.1f}%", summary)
                 self.assertIn("1 headline from Yahoo Finance", summary)
                 self.assertIn("Example headline</a>", headlines)
