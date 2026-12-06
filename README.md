@@ -1,19 +1,29 @@
 # Financial News Sentiment Analyzer
 
-A Streamlit dashboard that uses FinBERT to score recent Yahoo Finance headlines for a ticker or a portfolio.
+A Streamlit dashboard that scores recent Yahoo Finance headlines with [FinBERT](https://huggingface.co/ProsusAI/finbert) and flags tickers whose news turns negative. Analyze one ticker, or upload a portfolio CSV with up to 10 symbols.
 
-## Run locally
+![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)
+![Streamlit 1.35](https://img.shields.io/badge/streamlit-1.35-red.svg)
+![FinBERT](https://img.shields.io/badge/model-ProsusAI%2Ffinbert-yellow.svg)
 
-Use Python 3.11 with the pinned versions in [requirements.txt](requirements.txt). Internet access is required to fetch headlines and download the FinBERT model on the first analysis if its files are missing from the local cache.
+## Features
+
+- Score up to 10 recent headlines for one ticker, with average positive, neutral and negative scores and a link to each article.
+- Upload a portfolio CSV and get one row per ticker. A failed feed affects only its own row.
+- Flag any ticker whose average negative score exceeds 40%.
+- Optionally give newer headlines more weight, with a 48-hour half-life.
+- Switch between light and dark themes from the app's Settings menu.
+
+## Quick start
+
+Requires Python 3.11 and internet access. On the first analysis, the app downloads the FinBERT model from Hugging Face if it is not already cached.
 
 ```sh
 git clone https://github.com/khakash-060206/financial-sentiment-analyzer.git
 cd financial-sentiment-analyzer
 ```
 
-If you opened this README on a feature branch, switch to that branch after cloning.
-
-### Windows x64 with PowerShell
+Windows (PowerShell):
 
 ```powershell
 py -3.11 -m venv .venv
@@ -21,7 +31,7 @@ py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-### Linux and Apple silicon Macs
+Linux and macOS:
 
 ```sh
 python3.11 -m venv .venv
@@ -29,19 +39,23 @@ python3.11 -m venv .venv
 .venv/bin/python -m streamlit run app.py
 ```
 
-Open [localhost:8501](http://localhost:8501).
+Then open [localhost:8501](http://localhost:8501).
 
-To switch between light and dark mode, open the app menu (⋮) in the upper-right corner, choose **Settings**, and select **Light** or **Dark** under **Appearance**.
-
-## Analyze headlines
+## Usage
 
 ### Single ticker
 
-Select **Single ticker**, pick `DB`, `AAPL`, `MSFT`, or `TSLA`, and click **Analyze headlines**. The sentiment brief shows the average scores and links to the original articles when available. Open **Compare scores in a table** to sort the individual scores.
+1. Select **Single ticker**.
+2. Choose `DB`, `AAPL`, `MSFT` or `TSLA`.
+3. Click **Analyze headlines**.
+
+The brief shows the average scores and lists each headline with its own scores. Expand **Compare scores in a table** to sort the headlines by score.
 
 ### Portfolio CSV
 
-Select **Portfolio CSV**, upload a UTF-8 CSV, and click **Analyze headlines**. Put one symbol per row under a `ticker` column.
+1. Select **Portfolio CSV**.
+2. Upload a UTF-8 CSV file that has a `ticker` column.
+3. Click **Analyze headlines**.
 
 ```csv
 ticker
@@ -50,25 +64,65 @@ MSFT
 TSLA
 ```
 
-The file can be up to 64 KiB and contain up to 10 distinct tickers. The app trims surrounding spaces, uppercases symbols, keeps the first occurrence of each symbol, and ignores extra columns.
+| Rule | Limit |
+|---|---|
+| File size | 64 KiB |
+| Distinct tickers | 10 |
+| Header | exactly one `ticker` column; other columns are ignored |
+| Symbols | trimmed and uppercased; duplicates keep their first position |
 
-The report shows one row per ticker with its headline count, average scores, and status. If a ticker's feed is unavailable or has no usable headlines, its status explains what happened and the other results still appear. Open a successful ticker's details to read the headlines and follow their source links.
+Each ticker's row shows its headline count, average scores and one of these statuses:
 
-## How the scores work
+| Status | Meaning |
+|---|---|
+| Analyzed | Headlines were scored |
+| Negative score above 40% | Headlines were scored and the risk flag is raised |
+| Feed unavailable | Yahoo Finance returned an error or an unreadable feed |
+| No usable headlines | The feed contained no headlines with a title |
+| Model unavailable | FinBERT could not be loaded |
 
-The app reads up to 10 usable Yahoo Finance RSS headlines per ticker. FinBERT assigns positive, neutral, and negative scores to each headline. The highest score sets its sentiment label.
+Below the table, expand an analyzed ticker to read its headlines and open the source articles.
 
-Each headline contributes equally to the averages by default. Enable **Weight recent headlines more heavily** in either mode to halve a headline's weight for every 48 hours between its publication and the newest usable publication date for that ticker. Headlines with an unusable date receive the weight of the oldest usable date. When every date is unusable, all headlines receive equal weight.
+### Theme
 
-The report flags a ticker when its average negative score exceeds 40% before rounding.
+Open the app menu (⋮) in the upper-right corner, choose **Settings**, and select **Light** or **Dark** under **Appearance**.
+
+## How scoring works
+
+```mermaid
+flowchart LR
+    A[Yahoo Finance RSS] --> B[Up to 10 headlines]
+    B --> C[FinBERT]
+    C --> D[Per-headline scores]
+    D --> E[Weighted averages]
+    E --> F[Brief or portfolio report]
+```
+
+1. The app reads the Yahoo Finance RSS feed for each ticker and keeps the first 10 items that have a title.
+2. FinBERT gives each headline a positive, neutral and negative probability. The highest of the three sets the headline's label.
+3. By default every headline counts equally in the averages.
+4. With **Weight recent headlines more heavily** enabled, a headline's weight halves for every 48 hours between its publication and the ticker's newest headline. Headlines without a readable date get the weight of the oldest dated headline. If no headline has a readable date, all headlines count equally.
+5. The risk flag uses the unrounded average negative score.
+
+## Project structure
+
+| Path | Role |
+|---|---|
+| `app.py` | Streamlit page: input form, analysis loop, report layout |
+| `analyzer.py` | RSS fetching and FinBERT inference |
+| `reporting.py` | Portfolio CSV parsing and score averaging |
+| `brief.py` | HTML for the sentiment brief and headline list |
+| `brief.css` | Report styles for light and dark themes |
+| `.streamlit/config.toml` | Default theme colors |
+| `tests/` | Unit tests |
 
 ## Tests
-
-Run the suite from the project directory.
 
 ```sh
 python -m unittest discover -s tests -v
 ```
+
+The tests mock the network and the model, so they run offline.
 
 ## Roadmap
 
@@ -76,6 +130,10 @@ python -m unittest discover -s tests -v
 - Save past reports and chart sentiment over time.
 - Notify subscribers when the negative score crosses the threshold.
 - Explore fine-tuning FinBERT on bank-internal risk reports.
+
+## Disclaimer
+
+Scores describe the tone of news headlines. They are not investment advice.
 
 ## License
 
