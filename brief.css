@@ -1,0 +1,152 @@
+.stApp {
+  --brief-ink: #192e38;
+  --brief-muted: #4a606b;
+  --brief-rule: #d6e1e3;
+  --brief-positive: #226a54;
+  --brief-neutral: #586b7b;
+  --brief-negative: #963d51;
+}
+
+.stApp .block-container {
+  max-width: 65rem;
+  padding: clamp(3.5rem, 7vw, 5rem) clamp(1rem, 4vw, 3rem) 4rem;
+}
+
+.stApp h1,
+.stApp .brief-summary h2 {
+  color: var(--brief-ink);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 400;
+  letter-spacing: -0.025em;
+}
+
+.stApp h1 {
+  max-width: 18ch;
+  font-size: clamp(2.3rem, 5vw, 3.75rem);
+  line-height: 1.05;
+  text-wrap: balance;
+  padding: 0;
+}
+
+.stApp [data-testid='stCaptionContainer'] { opacity: 1; }
+.stApp [data-testid='stCaptionContainer'] p {
+  color: var(--brief-muted);
+  font-size: 1rem;
+}
+
+.stApp [data-testid='stForm'] {
+  max-width: 33rem;
+  padding: 0;
+  margin: .5rem 0 .75rem;
+}
+
+.stApp [data-testid='stForm'] [data-testid='stHorizontalBlock'] {
+  align-items: end;
+  gap: .75rem;
+}
+
+.stApp [data-testid='stForm'] [data-baseweb='input'],
+.stApp [data-testid='stFormSubmitButton'] button {
+  min-height: 2.75rem;
+}
+
+.brief-summary {
+  border-block: 1px solid var(--brief-rule);
+  background: #edf4f5;
+  padding: clamp(1rem, 3vw, 1.75rem);
+}
+
+.stApp .brief-summary h2 {
+  font-size: clamp(1.55rem, 4vw, 2.25rem);
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+
+.brief-summary p {
+  color: var(--brief-muted);
+  margin: .35rem 0 1.25rem;
+}
+
+.brief-bar {
+  display: flex;
+  height: .65rem;
+  overflow: hidden;
+  border-radius: .25rem;
+}
+
+.brief-bar span { background: var(--sentiment-color); }
+.brief-summary .positive { --sentiment-color: var(--brief-positive); }
+.brief-summary .neutral { --sentiment-color: var(--brief-neutral); }
+.brief-summary .negative { --sentiment-color: var(--brief-negative); }
+
+.brief-averages,
+.brief-headline dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .5rem;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.brief-averages { margin-top: 1rem; }
+.brief-averages dt { font-size: .875rem; }
+.brief-averages dd {
+  color: var(--sentiment-color);
+  font-size: clamp(1.3rem, 3vw, 2rem);
+  font-weight: 650;
+  margin: 0;
+}
+
+.stApp .brief-headlines {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--brief-rule);
+}
+
+.stApp .brief-headline {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(14rem, .46fr);
+  gap: .75rem 1.5rem;
+  margin: 0;
+  padding: 1rem 0;
+  border-top: 1px solid var(--brief-rule);
+}
+
+.stApp .brief-headline h3 {
+  font-size: 1rem;
+  line-height: 1.45;
+  font-weight: 650;
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+
+.stApp .brief-headline p,
+.brief-headline dt {
+  color: var(--brief-muted);
+  font-size: .8125rem;
+  margin: .25rem 0 0;
+}
+
+.brief-headline dd {
+  color: var(--brief-ink);
+  font-size: .9375rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.stApp .brief-headline a {
+  color: #12646d;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+
+.stApp .brief-headline a:focus-visible {
+  outline: 2px solid #12646d;
+  outline-offset: 3px;
+}
+
+@media (max-width: 40rem) {
+  .stApp .brief-headline { grid-template-columns: 1fr; }
+  .brief-headline dl { max-width: 21rem; }
+}

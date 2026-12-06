@@ -120,9 +120,9 @@ Follow these steps to run the financial sentiment analyzer locally:
 
 ## 📈 Usage Guide
 
-1. Enter a ticker symbol in the sidebar, such as `DB`, `AAPL`, or `TSLA`.
+1. Enter a ticker symbol at the top of the page, such as `DB`, `AAPL`, or `TSLA`.
 2. Click **Analyze headlines**.
-3. Review **Average negative score**, **Average positive score**, and **Headlines analyzed**. The table shows each headline, its publication date when available, and its sentiment scores. The table marks negative headlines in light red and positive headlines in light green.
+3. Read the average positive, neutral, and negative scores in the sentiment brief. Each headline shows its own scores and publication date when available. Linked headlines open the original article. Open **Compare scores in a table** to sort the results by column.
 
 When Yahoo Finance is unavailable or returns a feed the app cannot read, the dashboard shows a feed error. A readable feed with no usable headlines gets its own message.
 

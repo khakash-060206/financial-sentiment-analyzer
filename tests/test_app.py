@@ -13,19 +13,28 @@ class DashboardTests(unittest.TestCase):
         for negative_score, expects_warning in ((39.99, False), (40.0, False), (40.01, True)):
             with self.subTest(negative_score=negative_score):
                 streamlit = MagicMock()
-                streamlit.sidebar.text_input.return_value = "DB"
-                streamlit.sidebar.button.return_value = True
-                streamlit.columns.return_value = [MagicMock(), MagicMock(), MagicMock()]
+                streamlit.text_input.return_value = "DB"
+                streamlit.form_submit_button.return_value = True
+                streamlit.columns.return_value = [MagicMock(), MagicMock()]
 
                 scores = MagicMock()
-                negative = MagicMock()
-                negative.mean.return_value = negative_score
-                positive = MagicMock()
-                positive.mean.return_value = 20.0
+                series = {
+                    "Negative %": Mock(mean=Mock(return_value=negative_score)),
+                    "Positive %": Mock(mean=Mock(return_value=20.0)),
+                    "Neutral %": Mock(mean=Mock(return_value=80.0 - negative_score)),
+                }
                 table = MagicMock()
-                columns = {"Negative %": negative, "Positive %": positive}
-                scores.__getitem__.side_effect = lambda key: columns[key] if isinstance(key, str) else table
-                scores.__len__.return_value = 2
+                scores.__getitem__.side_effect = lambda key: series[key] if isinstance(key, str) else table
+                scores.__len__.return_value = 1
+                scores.to_dict.return_value = [{
+                    "Headline": "Example headline",
+                    "Link": "https://example.test/news",
+                    "Published": "",
+                    "Sentiment": "Negative",
+                    "Positive %": 20.0,
+                    "Neutral %": 80.0 - negative_score,
+                    "Negative %": negative_score,
+                }]
 
                 with patch.dict(sys.modules, {"streamlit": streamlit}), patch.multiple(
                     analyzer,
@@ -40,6 +49,8 @@ class DashboardTests(unittest.TestCase):
                 else:
                     streamlit.warning.assert_not_called()
                 streamlit.error.assert_not_called()
-                streamlit.metric.assert_any_call(label="Average negative score", value=f"{negative_score:.1f}%")
-                streamlit.metric.assert_any_call(label="Headlines analyzed", value=2)
+                summary, headlines = [call.args[0] for call in streamlit.markdown.call_args_list[1:]]
+                self.assertIn(f"Negative</dt><dd>{negative_score:.1f}%", summary)
+                self.assertIn("1 headline from Yahoo Finance", summary)
+                self.assertIn("Example headline</a>", headlines)
                 streamlit.dataframe.assert_called_once()
