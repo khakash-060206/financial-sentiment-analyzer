@@ -1,10 +1,27 @@
 .stApp {
-  --brief-ink: #192e38;
-  --brief-muted: #4a606b;
-  --brief-rule: #d6e1e3;
-  --brief-positive: #226a54;
-  --brief-neutral: #586b7b;
-  --brief-negative: #963d51;
+  --brief-ink: CanvasText;
+  --brief-muted: CanvasText;
+  --brief-rule: GrayText;
+  --brief-surface: Canvas;
+  --brief-link: LinkText;
+  --brief-action-ink: Canvas;
+  --brief-positive: #327e65;
+  --brief-neutral: #66768a;
+  --brief-negative: #a65064;
+}
+
+@supports (color: light-dark(black, white)) {
+  .stApp {
+    --brief-ink: light-dark(#192e38, #e5eef2);
+    --brief-muted: light-dark(#4a606b, #a9bcc5);
+    --brief-rule: light-dark(#d6e1e3, #394951);
+    --brief-surface: light-dark(#edf4f5, #202a33);
+    --brief-link: light-dark(#12646d, #91d6e4);
+    --brief-action-ink: light-dark(#ffffff, #192e38);
+    --brief-positive: light-dark(#226a54, #78c8ab);
+    --brief-neutral: light-dark(#586b7b, #a1b3c4);
+    --brief-negative: light-dark(#963d51, #ee9eb3);
+  }
 }
 
 .stApp .block-container {
@@ -50,9 +67,22 @@
   min-height: 2.75rem;
 }
 
+.stApp [data-testid='stFormSubmitButton'] button {
+  background-color: var(--brief-link);
+  border-color: var(--brief-link);
+  color: var(--brief-action-ink);
+}
+
+.stApp [data-testid='stFormSubmitButton'] button:hover { filter: brightness(.94); }
+
+.stApp [data-testid='stFormSubmitButton'] button:focus-visible {
+  outline: 2px solid var(--brief-link);
+  outline-offset: 3px;
+}
+
 .brief-summary {
   border-block: 1px solid var(--brief-rule);
-  background: #edf4f5;
+  background: var(--brief-surface);
   padding: clamp(1rem, 3vw, 1.75rem);
 }
 
@@ -91,10 +121,14 @@
 .brief-averages { margin-top: 1rem; }
 .brief-averages dt { font-size: .875rem; }
 .brief-averages dd {
-  color: var(--sentiment-color);
+  color: var(--brief-ink);
   font-size: clamp(1.3rem, 3vw, 2rem);
   font-weight: 650;
   margin: 0;
+}
+
+@supports (color: light-dark(black, white)) {
+  .brief-averages dd { color: var(--sentiment-color); }
 }
 
 .stApp .brief-headlines {
@@ -136,13 +170,13 @@
 }
 
 .stApp .brief-headline a {
-  color: #12646d;
+  color: var(--brief-link);
   text-decoration: underline;
   text-underline-offset: .18em;
 }
 
 .stApp .brief-headline a:focus-visible {
-  outline: 2px solid #12646d;
+  outline: 2px solid var(--brief-link);
   outline-offset: 3px;
 }
 

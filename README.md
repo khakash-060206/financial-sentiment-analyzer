@@ -31,6 +31,8 @@ python3.11 -m venv .venv
 
 Open [localhost:8501](http://localhost:8501).
 
+To switch between light and dark mode, open the app menu (⋮) in the upper-right corner, choose **Settings**, and select **Light** or **Dark** under **Appearance**.
+
 ## Analyze headlines
 
 ### Single ticker
