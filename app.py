@@ -1,53 +1,54 @@
+import logging
+
 import streamlit as st
-import pandas as pd
-from analyzer import fetch_financial_news, analyze_sentiment
+from analyzer import NewsFeedError, analyze_sentiment, fetch_financial_news
 
-# Set page layout and title
-st.set_page_config(page_title="Deutsche Bank Risk Analyst Tool", page_icon="📈", layout="wide")
+st.set_page_config(page_title="Financial News Sentiment Analyzer", page_icon="📈", layout="wide")
 
-st.title("📈 AI-Powered Financial News Sentiment & Risk Analyzer")
-st.markdown("""
-This tool helps risk analysts scan real-time financial news and automatically flag potential market/credit risks using **FinBERT** (Financial Bidirectional Encoder Representations from Transformers).
-""")
+st.title("Financial News Sentiment Analyzer")
+st.markdown("FinBERT scores recent Yahoo Finance headlines as positive, negative, or neutral.")
 
 # Sidebar for inputs
 st.sidebar.header("Configuration")
 ticker = st.sidebar.text_input("Enter Stock Ticker (e.g., DB, AAPL, MSFT, TSLA):", value="DB").upper().strip()
 
-analyze_btn = st.sidebar.button("Run Risk Assessment")
+analyze_btn = st.sidebar.button("Analyze headlines")
 
 if analyze_btn:
     if not ticker:
         st.warning("Please enter a valid ticker symbol.")
     else:
-        with st.spinner(f"Fetching latest news and running NLP analysis for {ticker}..."):
-            # 1. Fetch news
-            raw_news = fetch_financial_news(ticker)
-            
-            if not raw_news:
-                st.error(f"No news found or could not fetch news for {ticker}. Ensure the ticker is correct.")
-            else:
-                # 2. Analyze Sentiment
-                results_df = analyze_sentiment(raw_news)
-                
-                # Calculate Risk Metrics
+        with st.spinner(f"Analyzing headlines for {ticker}..."):
+            results_df = None
+            try:
+                raw_news = fetch_financial_news(ticker)
+                if raw_news:
+                    results_df = analyze_sentiment(raw_news)
+                else:
+                    st.warning(f"No usable headlines found for {ticker}. Check the ticker or try again later.")
+            except NewsFeedError:
+                logging.getLogger(__name__).exception("Yahoo Finance feed request failed")
+                st.error("The Yahoo Finance news feed is unavailable. Try again later.")
+            except OSError:
+                logging.getLogger(__name__).exception("FinBERT analysis failed")
+                st.error("FinBERT could not analyze the headlines. Check access to the model files and try again.")
+
+            if results_df is not None:
                 avg_neg = results_df['Negative %'].mean()
                 avg_pos = results_df['Positive %'].mean()
-                
-                # Visual Metric Cards
+
                 col1, col2, col3 = st.columns(3)
                 with col1:
-                    st.metric(label="Overall Risk Status", 
-                              value="HIGH RISK 🚨" if avg_neg > 40 else "STABLE ✅",
-                              delta=f"Avg Negative Sentiment: {avg_neg:.1f}%", 
-                              delta_color="inverse")
+                    st.metric(label="Average negative score", value=f"{avg_neg:.1f}%")
                 with col2:
-                    st.metric(label="Average Positive Sentiment Score", value=f"{avg_pos:.1f}%")
+                    st.metric(label="Average positive score", value=f"{avg_pos:.1f}%")
                 with col3:
-                    st.metric(label="Total Analyzed Articles", value=len(results_df))
-                
-                st.markdown("---")
-                st.subheader(f"Detailed Analysis Report: {ticker}")
+                    st.metric(label="Headlines analyzed", value=len(results_df))
+
+                if avg_neg > 40:
+                    st.warning("The average negative headline score exceeded 40% before rounding.")
+
+                st.subheader(f"Headline scores for {ticker}")
                 
                 # Stylized dataframe for presentation
                 def color_sentiment(val):
@@ -68,10 +69,3 @@ if analyze_btn:
                 })
                 
                 st.dataframe(styled_df, use_container_width=True)
-                
-                # Quick Action recommendations
-                st.subheader("Risk Analyst Recommendations")
-                if avg_neg > 40:
-                    st.error("⚠️ **Action Required:** Highly concentrated negative headlines detected. Recommend escalating for detailed Credit Portfolio Risk evaluation.")
-                else:
-                    st.success("ℹ️ **No Action Required:** Sentiment signals remain within normal operational thresholds. Monitor weekly.")

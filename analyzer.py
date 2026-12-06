@@ -1,55 +1,86 @@
+from __future__ import annotations
+
 import urllib.request
 import xml.etree.ElementTree as ET
-import pandas as pd
-from transformers import AutoTokenizer, AutoModelForSequenceClassification
-import torch
+from functools import lru_cache
+from http.client import HTTPException
+from threading import Lock
+from typing import TYPE_CHECKING
+from urllib.parse import urlencode
 
-# Load the FinBERT model and tokenizer from Hugging Face
-# FinBERT is specifically pre-trained on financial communication
-TOKENIZER_NAME = "ProsusAI/finbert"
+if TYPE_CHECKING:
+    import pandas as pd
+
 MODEL_NAME = "ProsusAI/finbert"
+_model_load_lock = Lock()
 
-tokenizer = AutoTokenizer.from_pretrained(TOKENIZER_NAME)
-model = AutoModelForSequenceClassification.from_pretrained(MODEL_NAME)
+
+class NewsFeedError(Exception):
+    """Yahoo Finance did not return a readable RSS feed."""
+
+
+@lru_cache(maxsize=1)
+def _load_finbert():
+    from transformers import AutoModelForSequenceClassification, AutoTokenizer
+
+    return (
+        AutoTokenizer.from_pretrained(MODEL_NAME),
+        AutoModelForSequenceClassification.from_pretrained(MODEL_NAME),
+    )
+
 
 def fetch_financial_news(ticker: str) -> list:
-    """
-    Fetches the latest financial news headlines for a ticker using Yahoo Finance RSS Feed.
-    No API keys required!
-    """
-    url = f"https://finance.yahoo.com/rss/headline?s={ticker}"
-    headlines = []
-    
+    """Return up to ten usable Yahoo Finance headlines, in feed order."""
+    query = urlencode({"s": ticker})
+    url = f"https://finance.yahoo.com/rss/headline?{query}"
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+
     try:
-        # Request the RSS feed
-        req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
-        with urllib.request.urlopen(req) as response:
-            xml_data = response.read()
-            
-        # Parse XML
-        root = ET.fromstring(xml_data)
-        for item in root.findall('.//item'):
-            title = item.find('title').text
-            pub_date = item.find('pubDate').text
-            link = item.find('link').text
-            
-            headlines.append({
-                "Headline": title,
-                "Published": pub_date,
-                "Link": link
-            })
-    except Exception as e:
-        print(f"Error fetching news for {ticker}: {e}")
-        
-    return headlines[:10]  # Limit to the 10 most recent news articles
+        with urllib.request.urlopen(req, timeout=10) as response:
+            payload = response.read()
+    except (OSError, HTTPException) as error:
+        raise NewsFeedError("Unable to read the news feed") from error
+
+    try:
+        root = ET.fromstring(payload)
+    except (ET.ParseError, LookupError, ValueError) as error:
+        raise NewsFeedError("Unable to read the news feed") from error
+
+    channel = root.find("channel")
+    if root.tag != "rss" or channel is None:
+        raise NewsFeedError("Unable to read the news feed")
+
+    headlines = []
+    for item in channel.iterfind("item"):
+        title = item.findtext("title", default="").strip()
+        if not title:
+            continue
+
+        headlines.append({
+            "Headline": title,
+            "Published": item.findtext("pubDate", default="").strip(),
+            "Link": item.findtext("link", default="").strip(),
+        })
+        if len(headlines) == 10:
+            break
+
+    return headlines
+
 
 def analyze_sentiment(headlines_list: list) -> pd.DataFrame:
     """
     Takes a list of headlines, runs them through FinBERT, and returns a Pandas DataFrame 
     with positive, negative, and neutral probability scores.
     """
+    import pandas as pd
+
     if not headlines_list:
         return pd.DataFrame()
+
+    import torch
+
+    with _model_load_lock:
+        tokenizer, model = _load_finbert()
 
     df = pd.DataFrame(headlines_list)
     headlines = df['Headline'].tolist()
